@@ -419,6 +419,8 @@ document.addEventListener('visibilitychange', () => {
 export function buzz(pattern) { try { navigator.vibrate?.(pattern); } catch { /* ignore */ } }
 
 // ---------- First-time setup (brand-new tablet) ----------
+// Step 1: how many people. Step 2: each person's name, PIN and role, one at a time. Step 3: app name and delete code.
+// Nothing about the people is written in the app's code: it is all entered here and kept on this tablet.
 function renderSetup() {
   app.innerHTML = String(html`
     <div class="auth">
@@ -429,8 +431,8 @@ function renderSetup() {
           <h1>Set up<br><em>this tablet.</em></h1>
           <p>Everything the team records is saved on this tablet. It works without internet, and a manager can download a backup at any time.</p>
           <ul class="auth-points">
-            <li>Create the manager account</li>
-            <li>Dimitry, Karol and Nina are added as managers</li>
+            <li>Choose how many people will use the app</li>
+            <li>Give each person a name and a 4-digit PIN</li>
             <li>Choose the code for deleting shifts</li>
           </ul>
         </div>
@@ -439,22 +441,7 @@ function renderSetup() {
       <section class="auth-panel">
         <div class="auth-card">
           <div class="auth-mobile-brand brand-lockup">${brandLockup()}</div>
-          <h2>Set up this tablet</h2>
-          <p class="lede">Only Dimitry (1901), Karol (1902) and Nina (1903) can log in. They are added for you automatically.</p>
-          <div id="setup-error"></div>
-          <form id="setup-form" novalidate autocomplete="off">
-            <div class="name-row">
-              <div class="field"><label for="s-fullName">Your full name</label><input class="input" id="s-fullName" name="fullName" required value="Dimitry"></div>
-              <div class="field"><label for="s-nickname">Name on the login screen <span class="muted">(optional)</span></label><input class="input" id="s-nickname" name="nickname" maxlength="30"></div>
-            </div>
-            <div class="name-row">
-              <div class="field"><label for="s-pin">Your 4-digit PIN</label><input class="input pin-input" id="s-pin" name="pin" type="password" inputmode="numeric" maxlength="4" required value="1901"><span class="hint">You’ll log in with this.</span></div>
-              <div class="field"><label for="s-pin2">Repeat PIN</label><input class="input pin-input" id="s-pin2" type="password" inputmode="numeric" maxlength="4" required value="1901"></div>
-            </div>
-            <div class="field"><label for="s-brand">App name</label><input class="input" id="s-brand" name="brandName" maxlength="40" value="Breakfast Manager"><span class="hint">Shown at the top of every screen. You can change it later in Settings.</span></div>
-            <div class="field"><label for="s-delete">Delete code</label><input class="input" id="s-delete" name="deleteCode" required minlength="4"><span class="hint">Needed to delete a shift. You can change it later in Settings.</span></div>
-            <button class="btn btn-gold btn-lg btn-block" type="submit">Finish setup</button>
-          </form>
+          <div id="setup-step"></div>
           <div class="setup-restore">
             <p class="muted small">Moving from another tablet?</p>
             <label class="btn btn-outline btn-sm" style="cursor:pointer">Restore a backup file<input type="file" id="restore-file" accept=".json,application/json" class="sr-only"></label>
@@ -463,32 +450,156 @@ function renderSetup() {
       </section>
     </div>`);
 
-  const form = document.getElementById('setup-form');
-  form.querySelector('input').focus();
-  form.addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const btn = form.querySelector('[type=submit]');
-    const errBox = document.getElementById('setup-error');
-    errBox.innerHTML = '';
-    if (form.pin.value !== form.querySelector('#s-pin2').value) {
-      errBox.innerHTML = String(html`<div class="form-error">The two PINs are different.</div>`);
+  const box = document.getElementById('setup-step');
+  const wiz = { count: 3, people: [], step: 'count', i: 0, brandName: 'Breakfast Manager', deleteCode: '' };
+  const err = (msg) => { box.querySelector('.setup-error').innerHTML = msg ? String(html`<div class="form-error">${msg}</div>`) : ''; };
+  const dots = () => html`<div class="setup-dots" aria-hidden="true">${Array.from({ length: wiz.count + 2 }, (_, k) => {
+    const pos = wiz.step === 'count' ? 0 : wiz.step === 'person' ? wiz.i + 1 : wiz.count + 1;
+    return html`<i class="${k < pos ? 'done' : k === pos ? 'on' : ''}"></i>`;
+  })}</div>`;
+
+  function show() {
+    if (wiz.step === 'count') {
+      box.innerHTML = String(html`${dots()}
+        <h2>Set up this tablet</h2>
+        <p class="lede">How many people will log in to the app on this tablet? You can add or remove people later in Settings.</p>
+        <div class="setup-error"></div>
+        <form id="setup-form" novalidate autocomplete="off">
+          <div class="count-picker">
+            <button type="button" class="btn btn-outline count-btn" data-step="-1" aria-label="One fewer">−</button>
+            <input class="input count-input" id="s-count" inputmode="numeric" maxlength="2" value="${wiz.count}" aria-label="Number of people">
+            <button type="button" class="btn btn-outline count-btn" data-step="1" aria-label="One more">+</button>
+          </div>
+          <button class="btn btn-gold btn-lg btn-block" type="submit">Continue</button>
+        </form>`);
+      const input = box.querySelector('#s-count');
+      box.querySelectorAll('[data-step]').forEach((b) => b.addEventListener('click', () => {
+        input.value = String(Math.min(50, Math.max(1, (Number(input.value) || 0) + Number(b.dataset.step))));
+      }));
+      input.addEventListener('input', () => { input.value = input.value.replace(/\D/g, ''); });
+      box.querySelector('form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const n = Number(input.value);
+        if (!Number.isInteger(n) || n < 1 || n > 50) return err('Enter a number from 1 to 50.');
+        wiz.count = n;
+        wiz.people = Array.from({ length: n }, (_, k) => wiz.people[k] || { name: '', pin: '', role: k === 0 ? 'manager' : 'employee' });
+        wiz.step = 'person'; wiz.i = 0; show();
+      });
+      input.focus(); input.select();
       return;
     }
-    setBusy(btn, true, 'Setting up…');
-    try {
-      await api('POST', '/api/setup', Object.fromEntries(new FormData(form)));
-      state.needsSetup = false;
-      await refreshBrand(); applyBrand();
-      await refreshMe();
-      markActive();
-      toast('All set. Welcome to your breakfast app!', 'success');
-      go('/home');
-    } catch (err) {
-      errBox.innerHTML = String(html`<div class="form-error">${err.message}</div>`);
-      setBusy(btn, false);
+
+    if (wiz.step === 'person') {
+      const p = wiz.people[wiz.i];
+      const first = wiz.i === 0;
+      box.innerHTML = String(html`${dots()}
+        <div class="eyebrow">Person ${wiz.i + 1} of ${wiz.count}</div>
+        <h2>${first ? 'The first manager' : 'Who is next?'}</h2>
+        <p class="lede">${first ? 'This person is a manager, so they can always open Settings and fix PINs.' : 'Their name appears in shift records. They log in by typing their PIN.'}</p>
+        <div class="setup-error"></div>
+        <form id="setup-form" novalidate autocomplete="off">
+          <div class="field"><label for="s-name">Name</label><input class="input" id="s-name" maxlength="80" value="${p.name}" placeholder="e.g. Nina"></div>
+          <div class="name-row">
+            <div class="field"><label for="s-pin">4-digit PIN</label><input class="input pin-input" id="s-pin" type="password" inputmode="numeric" maxlength="4" value="${p.pin}"></div>
+            <div class="field"><label for="s-pin2">Repeat PIN</label><input class="input pin-input" id="s-pin2" type="password" inputmode="numeric" maxlength="4" value="${p.pin}"></div>
+          </div>
+          <div class="field"><label>Role</label>
+            <div class="role-pick">
+              <label class="check-row"><input type="radio" name="role" value="manager" ${p.role === 'manager' ? 'checked' : ''}><span><b>Manager</b> · everything, including Settings and the team</span></label>
+              <label class="check-row ${first ? 'disabled' : ''}"><input type="radio" name="role" value="employee" ${p.role !== 'manager' ? 'checked' : ''} ${first ? 'disabled' : ''}><span><b>Staff</b> · runs shifts and checks guests in</span></label>
+            </div>
+          </div>
+          <div class="setup-nav">
+            <button type="button" class="btn btn-outline" id="s-back">Back</button>
+            <button class="btn btn-gold btn-lg" type="submit">${wiz.i + 1 < wiz.count ? 'Next person' : 'Continue'}</button>
+          </div>
+        </form>`);
+      const f = box.querySelector('form');
+      f.querySelectorAll('.pin-input').forEach((x) => x.addEventListener('input', () => { x.value = x.value.replace(/\D/g, ''); }));
+      const keep = () => { p.name = f.querySelector('#s-name').value.trim().replace(/\s+/g, ' '); p.pin = f.querySelector('#s-pin').value; p.role = first ? 'manager' : f.querySelector('[name=role]:checked')?.value || 'employee'; };
+      box.querySelector('#s-back').addEventListener('click', () => { keep(); if (wiz.i === 0) wiz.step = 'count'; else wiz.i--; show(); });
+      f.addEventListener('submit', (e) => {
+        e.preventDefault();
+        keep();
+        if (p.name.length < 2) return err('Enter the person’s name.');
+        if (!/^\d{4}$/.test(p.pin)) return err('The PIN must be exactly 4 digits.');
+        if (p.pin !== f.querySelector('#s-pin2').value) return err('The two PINs are different.');
+        const sameName = wiz.people.slice(0, wiz.i).find((o) => o.name.split(' ')[0].toLowerCase() === p.name.split(' ')[0].toLowerCase());
+        if (sameName) return err(`“${sameName.name}” is already on the list. Add a last name or initial so they can be told apart.`);
+        const samePin = wiz.people.slice(0, wiz.i).find((o) => o.pin === p.pin);
+        if (samePin) return err(`${samePin.name} already has this PIN. Every person needs a different PIN.`);
+        if (wiz.i + 1 < wiz.count) wiz.i++; else wiz.step = 'finish';
+        show();
+      });
+      f.querySelector('#s-name').focus();
+      return;
     }
-  });
+
+    // Finish: app name, delete code, and a summary of the people.
+    box.innerHTML = String(html`${dots()}
+      <div class="eyebrow">Last step</div>
+      <h2>Almost done</h2>
+      <p class="lede">${wiz.count === 1 ? '1 person' : `${wiz.count} people`} will log in on this tablet:</p>
+      <ul class="setup-people">${wiz.people.map((p) => html`<li><b>${p.name}</b><span>${p.role === 'manager' ? 'Manager' : 'Staff'}</span></li>`)}</ul>
+      <div class="setup-error"></div>
+      <form id="setup-form" novalidate autocomplete="off">
+        <div class="field"><label for="s-brand">App name</label><input class="input" id="s-brand" maxlength="40" value="${wiz.brandName}"><span class="hint">Shown at the top of every screen.</span></div>
+        <div class="field"><label for="s-delete">Delete code</label><input class="input" id="s-delete" minlength="4" value="${wiz.deleteCode}"><span class="hint">Needed to delete a shift. A manager can see and change it in Settings.</span></div>
+        <div class="setup-nav">
+          <button type="button" class="btn btn-outline" id="s-back">Back</button>
+          <button class="btn btn-gold btn-lg" type="submit">Finish setup</button>
+        </div>
+      </form>`);
+    const f = box.querySelector('form');
+    const keep = () => { wiz.brandName = f.querySelector('#s-brand').value; wiz.deleteCode = f.querySelector('#s-delete').value; };
+    box.querySelector('#s-back').addEventListener('click', () => { keep(); wiz.step = 'person'; wiz.i = wiz.count - 1; show(); });
+    f.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      keep();
+      if (wiz.deleteCode.trim().length < 4) return err('The delete code must be at least 4 characters.');
+      const btn = f.querySelector('[type=submit]');
+      setBusy(btn, true, 'Setting up…');
+      try {
+        await api('POST', '/api/setup', { people: wiz.people, brandName: wiz.brandName, deleteCode: wiz.deleteCode });
+        state.needsSetup = false;
+        await refreshBrand(); applyBrand();
+        await refreshMe();
+        markActive();
+        toast('All set. Welcome to your breakfast app!', 'success');
+        go('/home');
+      } catch (ex) {
+        err(ex.message);
+        setBusy(btn, false);
+      }
+    });
+    f.querySelector('#s-delete').focus();
+  }
+
+  show();
   document.getElementById('restore-file').addEventListener('change', (e) => restoreFromFile(e.target.files[0]));
+}
+
+// Shares a month's analytics (Excel-friendly CSV) through the device's share menu, or saves it to Downloads.
+// Returns 'shared', 'downloaded', or null if the person cancelled.
+export async function shareMonthReport(month, label) {
+  try {
+    const { filename, csv } = await api('GET', `/api/analytics/export?month=${month}`);
+    const content = csv.startsWith('\ufeff') ? csv : '\ufeff' + csv; // so Excel shows Georgian and other letters correctly
+    const file = new File([content], filename, { type: 'text/csv' });
+    if (navigator.canShare?.({ files: [file] })) {
+      try {
+        await navigator.share({ files: [file], title: `Breakfast report · ${label}`, text: `Breakfast analytics for ${label}.` });
+        return 'shared';
+      } catch (err) {
+        if (err?.name === 'AbortError') return null;
+      }
+    }
+    downloadFile(filename, content);
+    return 'downloaded';
+  } catch (err) {
+    toast(err.message, 'error');
+    return null;
+  }
 }
 
 // Reads a backup file and replaces everything on this tablet with it.
@@ -530,6 +641,15 @@ async function renderHome() {
     const needBackup = appSettings && history.shifts.length > 0 && (daysSinceBackup === null || daysSinceBackup >= 7);
     const s = active.shift ? active.stats : null;
     const last = history.shifts.slice(0, 4);
+    // After a month ends, remind managers to download or share that month's analytics.
+    const now = new Date();
+    const prev = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+    const prevMonth = `${prev.getFullYear()}-${String(prev.getMonth() + 1).padStart(2, '0')}`;
+    const prevLabel = prev.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
+    let later = false;
+    try { later = sessionStorage.getItem(`bm-report-later-${prevMonth}`) === '1'; } catch { /* ignore */ }
+    const needReport = appSettings && !later && !(appSettings.reportsDone || []).includes(prevMonth)
+      && history.shifts.some((x) => x.shiftDate.startsWith(prevMonth));
     el.innerHTML = String(html`
       <div class="page-head">
         <div>
@@ -545,6 +665,15 @@ async function renderHome() {
           <div><b>${daysSinceBackup === null ? 'No backup yet' : `Last backup ${daysSinceBackup} days ago`}</b>
             <span>All shifts are stored only on this tablet. Download a backup and keep it somewhere safe, such as email or Google Drive.</span></div>
           <button class="btn btn-gold btn-sm" id="home-backup">Download backup</button>
+        </div>` : ''}
+      ${needReport ? html`
+        <div class="report-banner" data-month="${prevMonth}" data-label="${prevLabel}">
+          <div><b>The ${prevLabel} report is ready</b>
+            <span>Download the ${prevLabel} breakfast analytics or share it straight from this device, by email, WhatsApp or Drive, to whoever needs it.</span></div>
+          <div class="report-actions">
+            <button class="btn btn-gold btn-sm" id="report-share">${icons.download} Share report</button>
+            <button class="btn btn-ghost btn-sm" id="report-later">Later</button>
+          </div>
         </div>` : ''}
       <div class="home-grid">
         ${active.shift ? html`
@@ -603,6 +732,19 @@ async function renderHome() {
   await draw();
   el.addEventListener('click', async (e) => {
     if (e.target.closest('#home-backup') && (await downloadBackup())) draw();
+    const banner = e.target.closest('.report-banner');
+    if (banner && e.target.closest('#report-later')) {
+      try { sessionStorage.setItem(`bm-report-later-${banner.dataset.month}`, '1'); } catch { /* ignore */ }
+      banner.remove();
+    }
+    if (banner && e.target.closest('#report-share')) {
+      const how = await shareMonthReport(banner.dataset.month, banner.dataset.label);
+      if (how) {
+        await api('PUT', '/api/settings/report-done', { month: banner.dataset.month, how }).catch(() => {});
+        toast(how === 'shared' ? `${banner.dataset.label} report shared.` : `${banner.dataset.label} report saved to Downloads. Send it from there to whoever needs it.`, 'success');
+        draw();
+      }
+    }
   });
   const onLive = () => { if (document.body.contains(el)) draw(); };
   window.addEventListener('live', onLive);
