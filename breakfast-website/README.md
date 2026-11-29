@@ -33,20 +33,15 @@ The app's *code* is put on a free website (GitHub Pages) only so the tablet can 
    If the bar doesn't appear: tap **⋮** (top right) → **Install app** (or **Add to Home screen → Install**).
 3. Open **Breakfast Manager** from the home screen or the app drawer. It opens full-screen like any app.
 4. **Set up the tablet:** create the manager account (name and 4-digit PIN) and choose the delete code.
-5. **The team is added automatically** the first time the app starts:
+5. **Only these three people can log in** (all managers; added automatically, older accounts are switched off but past shifts keep their names):
 
    | Person | PIN |
    |---|---|
-   | Manager | 1707 |
-   | Duta | 1801 |
-   | Nika | 1802 |
-   | Luka | 1803 |
-   | Miro | 1804 |
-   | Dachi | 1805 |
-   | Saba | 1806 |
-   | Levani | 1807 |
+   | Dimitry | 1901 |
+   | Karol | 1902 |
+   | Nina | 1903 |
 
-   New people: Settings → Team → **+ Add employee** (name, a PIN nobody else uses, theme).
+   New people: Settings → Team → **+ Add employee** (name and a PIN nobody else uses).
 6. Optional: **Settings → App settings** to set the name (e.g. *Hilton Breakfast*) and upload your logo *on the tablet*. The logo is stored on the tablet only, not on the website.
 
 Everyone logs in by typing their PIN; the app recognises who it is. Tap **Lock** when you finish; the app also locks itself after a period without use (Settings → App settings). The speaker button in the top bar mutes all sounds.
