@@ -57,7 +57,7 @@ Start New Shift → Import guest lists has three boxes. Each file is recognised 
 
 1. **Breakfast list** (Opera package report): everyone on it is expected.
 2. **Diamond · Gold · Silver** (reception's breakfast report): Diamond and Gold always get breakfast. Guests already on the list become Diamond/Gold; other Diamond/Gold rooms are added as one entry per room with its number of people (PAX). Silver and "booking" rooms only if they are on the breakfast list.
-3. **Complimentary breakfast** (Opera request report): always added, if they slept at the hotel the night before the breakfast date. Diamond/Gold keep their tier, everyone else is Member.
+3. **Complimentary breakfast** (Opera request report): everyone on it is always added (their dates don't matter). Diamond/Gold keep their tier, everyone else is Member.
 
 The number of people per room is shown during the shift. Checking in a room for 2+ people a second time shows "Room already registered · expecting N people" instead of a duplicate warning.
 
