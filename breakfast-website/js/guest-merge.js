@@ -1,7 +1,7 @@
 // Combines the three lists into one breakfast guest list.
 //
 //   Breakfast list   Everyone on it is expected, exactly as before.
-//   Complimentary    Always gets breakfast, as long as they slept at the hotel the night before the breakfast date.
+//   Complimentary    Everyone on it always gets breakfast (their dates don't matter).
 //                    Diamond or Gold guests on it keep their tier; everyone else comes in as Member.
 //   Diamond / Gold   Always get breakfast. Guests already on the list (same room) become Diamond/Gold.
 //                    Rooms that are not on the list are added as ONE entry for the room, with its number of people (PAX).
@@ -13,7 +13,7 @@
 // Nothing here touches the screen, so the rules can be tested on their own.
 
 import { parseRoom } from './rooms.js';
-import { addDays, fmtDay, tierLabel } from './guest-import.js';
+import { tierLabel } from './guest-import.js';
 
 const RANK_ORDER = { MEMBER: 0, GOLD: 1, DIAMOND: 2 };
 const TIER_ORDER = { OTHER: 0, SILVER: 1, GOLD: 2, DIAMOND: 3 };
@@ -57,19 +57,9 @@ export function paxForRoom(guests, room, people, exceptId = null) {
   return Math.max(others.length ? 0 : 1, people - sum);
 }
 
-// ---------- dates ----------
-
-// Breakfast is served the morning after each night: arriving today means the first breakfast is tomorrow.
-function stayProblem(row, day) {
-  if (!day) return null;
-  if (row.arrive && row.arrive >= day) return `Arrives ${fmtDay(row.arrive)} — first breakfast ${fmtDay(addDays(row.arrive, 1))}`;
-  if (row.depart && row.depart < day) return `Checked out ${fmtDay(row.depart)}`;
-  return null;
-}
-
 // ---------- the merge ----------
 
-export function mergeLists({ breakfast = null, tier = null, comp = null, existing = [], breakfastDate = null, fillMember = false } = {}) {
+export function mergeLists({ breakfast = null, tier = null, comp = null, existing = [], fillMember = false } = {}) {
   const entries = [];
   const byRoom = new Map();
   const add = (e) => {
@@ -125,12 +115,6 @@ export function mergeLists({ breakfast = null, tier = null, comp = null, existin
     if (problems.length) {
       issues.push({ list: 'Complimentary', line: row.line, name: row.fullName, room: row.room, problem: problems.join(' · ') });
       details.push({ ...base, result: `Not added · ${problems.join(' · ')}`, tone: 'warn' });
-      continue;
-    }
-    const later = stayProblem(row, breakfastDate);
-    if (later) {
-      stats.compLater++;
-      details.push({ ...base, result: `Not today · ${later}`, tone: 'muted' });
       continue;
     }
     const inRoom = byRoom.get(room.room) || [];

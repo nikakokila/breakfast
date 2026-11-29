@@ -408,7 +408,7 @@ export async function renderPrepare() {
 
       const result = () => mergeLists({
         breakfast: imp.files.breakfast?.data, tier: imp.files.tier?.data, comp: imp.files.comp?.data,
-        existing: imp.mode === 'add' ? guests : [], breakfastDate: imp.day, fillMember: imp.fillMember,
+        existing: imp.mode === 'add' ? guests : [], fillMember: imp.fillMember,
       });
 
       imp.redraw = () => {
@@ -489,13 +489,10 @@ export async function renderPrepare() {
       }
     } else {
       const rooms = new Set(d.rows.map((x) => x.room)).size;
-      const later = r.details.filter((x) => x.list === 'Complimentary' && x.result.startsWith('Not today')).length;
-      facts = [d.source, `${plural(d.rows.length, 'guest')} in ${plural(rooms, 'room')}`, later ? `${later} not for this breakfast` : ''].filter(Boolean).join(' · ');
-      // An old report: say so clearly, so it doesn't look like the upload failed.
+      facts = [d.source, `${plural(d.rows.length, 'guest')} in ${plural(rooms, 'room')}`].filter(Boolean).join(' · ');
+      // Everyone on this list is let in; just point out an old report.
       if (d.businessDate && d.businessDate !== imp.day && d.businessDate !== addDays(imp.day, -1)) {
-        warn = { text: `This report is from ${fmtDay(d.businessDate)}, not today’s.${later === d.rows.length ? ' None of its guests are staying for this breakfast, so nobody is added. Export today’s request report from Opera.' : ''}`, day: null };
-      } else if (later === d.rows.length) {
-        warn = { text: 'None of these guests are staying for this breakfast (arriving later or already left), so nobody is added.', day: null };
+        warn = { text: `This report is from ${fmtDay(d.businessDate)}, not today’s. Everyone on it will still be added.`, day: null };
       }
     }
     return html`<div class="il-row">
@@ -527,7 +524,6 @@ export async function renderPrepare() {
     }
     if (f.comp) {
       if (s.compAdded || s.compOnList) happened.push(html`<li><b>${plural(s.compAdded, 'complimentary guest')}</b> added${s.compOnList ? html` · ${s.compOnList} already on the list` : ''}</li>`);
-      if (s.compLater) happened.push(html`<li class="muted"><b>${plural(s.compLater, 'complimentary guest')}</b> not for this breakfast (arriving later or already left)</li>`);
     }
     if (r.changed.length) happened.push(html`<li><b>${plural(r.changed.length, 'guest')}</b> already on your list will be updated (tier or people)</li>`);
     const hasFiles = Object.keys(f).length > 0;
