@@ -489,7 +489,14 @@ export async function renderPrepare() {
       }
     } else {
       const rooms = new Set(d.rows.map((x) => x.room)).size;
-      facts = [d.source, `${plural(d.rows.length, 'guest')} in ${plural(rooms, 'room')}`].filter(Boolean).join(' · ');
+      const later = r.details.filter((x) => x.list === 'Complimentary' && x.result.startsWith('Not today')).length;
+      facts = [d.source, `${plural(d.rows.length, 'guest')} in ${plural(rooms, 'room')}`, later ? `${later} not for this breakfast` : ''].filter(Boolean).join(' · ');
+      // An old report: say so clearly, so it doesn't look like the upload failed.
+      if (d.businessDate && d.businessDate !== imp.day && d.businessDate !== addDays(imp.day, -1)) {
+        warn = { text: `This report is from ${fmtDay(d.businessDate)}, not today’s.${later === d.rows.length ? ' None of its guests are staying for this breakfast, so nobody is added. Export today’s request report from Opera.' : ''}`, day: null };
+      } else if (later === d.rows.length) {
+        warn = { text: 'None of these guests are staying for this breakfast (arriving later or already left), so nobody is added.', day: null };
+      }
     }
     return html`<div class="il-row">
       <span class="il-n done">${CHECK_SVG}</span>
