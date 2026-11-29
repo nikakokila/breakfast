@@ -430,7 +430,7 @@ function renderSetup() {
           <p>Everything the team records is saved on this tablet. It works without internet, and a manager can download a backup at any time.</p>
           <ul class="auth-points">
             <li>Create the manager account</li>
-            <li>The team (Duta, Nika, Luka, Miro, Dachi, Saba, Levani) is added for you</li>
+            <li>Dimitry, Karol and Nina are added as managers</li>
             <li>Choose the code for deleting shifts</li>
           </ul>
         </div>
@@ -440,16 +440,16 @@ function renderSetup() {
         <div class="auth-card">
           <div class="auth-mobile-brand brand-lockup">${brandLockup()}</div>
           <h2>Set up this tablet</h2>
-          <p class="lede">This first account is the manager. The rest of the team is added for you automatically.</p>
+          <p class="lede">Only Dimitry (1901), Karol (1902) and Nina (1903) can log in. They are added for you automatically.</p>
           <div id="setup-error"></div>
           <form id="setup-form" novalidate autocomplete="off">
             <div class="name-row">
-              <div class="field"><label for="s-fullName">Your full name</label><input class="input" id="s-fullName" name="fullName" required value="Manager"></div>
+              <div class="field"><label for="s-fullName">Your full name</label><input class="input" id="s-fullName" name="fullName" required value="Dimitry"></div>
               <div class="field"><label for="s-nickname">Name on the login screen <span class="muted">(optional)</span></label><input class="input" id="s-nickname" name="nickname" maxlength="30"></div>
             </div>
             <div class="name-row">
-              <div class="field"><label for="s-pin">Your 4-digit PIN</label><input class="input pin-input" id="s-pin" name="pin" type="password" inputmode="numeric" maxlength="4" required value="1707"><span class="hint">You’ll log in with this.</span></div>
-              <div class="field"><label for="s-pin2">Repeat PIN</label><input class="input pin-input" id="s-pin2" type="password" inputmode="numeric" maxlength="4" required value="1707"></div>
+              <div class="field"><label for="s-pin">Your 4-digit PIN</label><input class="input pin-input" id="s-pin" name="pin" type="password" inputmode="numeric" maxlength="4" required value="1901"><span class="hint">You’ll log in with this.</span></div>
+              <div class="field"><label for="s-pin2">Repeat PIN</label><input class="input pin-input" id="s-pin2" type="password" inputmode="numeric" maxlength="4" required value="1901"></div>
             </div>
             <div class="field"><label for="s-brand">App name</label><input class="input" id="s-brand" name="brandName" maxlength="40" value="Breakfast Manager"><span class="hint">Shown at the top of every screen. You can change it later in Settings.</span></div>
             <div class="field"><label for="s-delete">Delete code</label><input class="input" id="s-delete" name="deleteCode" required minlength="4"><span class="hint">Needed to delete a shift. You can change it later in Settings.</span></div>
