@@ -32,14 +32,7 @@ The app's *code* is put on a free website (GitHub Pages) only so the tablet can 
 2. Tap **Install** on the bar at the bottom of the screen.
    If the bar doesn't appear: tap **⋮** (top right) → **Install app** (or **Add to Home screen → Install**).
 3. Open **Breakfast Manager** from the home screen or the app drawer. It opens full-screen like any app.
-4. **Set up the tablet:** create the manager account (name and 4-digit PIN) and choose the delete code.
-5. **Only these three people can log in** (all managers; added automatically, older accounts are switched off but past shifts keep their names):
-
-   | Person | PIN |
-   |---|---|
-   | Dimitry | 1901 |
-   | Karol | 1902 |
-   | Nina | 1903 |
+4. **Set up the tablet:** say how many people will use it, then enter each person's name, 4-digit PIN and role (the first person is always a manager), and choose the delete code. No names or PINs are written in the app's code; they are kept only on the tablet, and PINs only as a scrambled fingerprint.
 
    New people: Settings → Team → **+ Add employee** (name and a PIN nobody else uses).
 6. Optional: **Settings → App settings** to set the name (e.g. *Hilton Breakfast*) and upload your logo *on the tablet*. The logo is stored on the tablet only, not on the website.
@@ -50,6 +43,10 @@ Design: "Resort" — a sunrise header on every screen (or your own photo: Settin
 
 
 ---
+
+## Monthly report
+
+After a month ends, managers see "The October report is ready" on the home screen. **Share report** opens the device's share menu (email, WhatsApp, Drive…) with that month's analytics as an Excel-friendly CSV file; where sharing isn't available, the file is saved to Downloads.
 
 ## Importing the three lists
 
