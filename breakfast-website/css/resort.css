@@ -348,3 +348,21 @@ tbody tr:hover td { background: var(--paper); }
   .room-row { grid-template-columns: minmax(0, 1fr) 80px; }
   .imp-details th:nth-child(4), .imp-details td:nth-child(4) { display: none; }
 }
+
+/* ---------- one clean sans-serif everywhere (Manrope) ---------- */
+/* The decorative serif is replaced: every "serif" heading now uses the same sans-serif as the text. */
+:root { --serif: var(--sans); }
+h1, h2, h3, h1 em, h2 em, .brand-name, .auth-foot b, .cel-name, .dz-title, .heritage-fact,
+.unknown-card .big, .w-title, .w-title em, .search-input { font-style: normal !important; }
+.page-head h1, .shift-bar h1, .auth-hero h1, .w-title, .action-card h2, .auth-card h2, .modal-head h2,
+.pinpad-head h2, .profile-card h2, .date-group h3, .dup-alert h2, .cel-name { font-weight: 700; letter-spacing: -.025em; }
+.card-head h2, .dz-title, .guest-name { font-weight: 700; letter-spacing: -.01em; }
+.page-head h1 { font-size: 40px; }
+.auth-hero h1 { font-size: 50px; line-height: 1.05; }
+.action-card h2 { font-size: 32px; }
+h1 em, h2 em, .w-title em { font-weight: inherit; }
+.stat .value, .room-block b, .recent-room, .kpi .value, .summary-row b,
+.shift-row .times, .arrival-ratio b, .meta-grid .val, .highlights b { font-weight: 700; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.pin-key { font-weight: 600; }
+.brand-name { letter-spacing: 3px; font-weight: 700; }
+@media (max-width: 720px) { .page-head h1 { font-size: 30px; } .auth-hero h1 { font-size: 38px; } .action-card h2 { font-size: 26px; } }
