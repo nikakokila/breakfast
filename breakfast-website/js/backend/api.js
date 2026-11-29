@@ -47,24 +47,36 @@ function publicUser(u) {
 }
 const activeUsers = () => rows('users').filter((u) => !u.disabled);
 
-// The breakfast team, added automatically once (the owner chose to keep these PINs in the app).
-// If a manager later removes someone, they are not added again.
+// The people who can log in. The owner chose to keep these PINs in the app.
+// Version 3 (Nov 2026): only Dimitry, Karol and Nina, all managers. Everyone else is switched off
+// (not deleted), so past shifts still show who opened them, and a manager can add people again later.
 const TEAM = [
-  ['Manager', '1707', 'hilton', 'manager'],
-  ['Duta', '1801', 'darkroom'], ['Nika', '1802', 'tactical'], ['Luka', '1803', 'cocoa'], ['Miro', '1804', 'prog'],
-  ['Dachi', '1805', 'idol'], ['Saba', '1806', 'brother'], ['Levani', '1807', 'goat'],
+  ['Dimitry', '1901', 'hilton', 'manager'],
+  ['Karol', '1902', 'hilton', 'manager'],
+  ['Nina', '1903', 'hilton', 'manager'],
 ];
-const TEAM_VERSION = 2;
+const TEAM_VERSION = 3;
 async function ensureTeam() {
   if (data.users.size === 0 || Number(settings.get('teamSeeded') || 0) >= TEAM_VERSION) return;
+  const keep = new Set(TEAM.map(([name]) => name.toLowerCase()));
+  // 1) Switch off everyone who is not on the list (frees their PINs too).
+  const off = begin();
+  for (const u of activeUsers()) {
+    if (keep.has(u.nickname.toLowerCase())) continue;
+    off.update('users', { ...u, disabled: true });
+    audit(off, null, 'account_removed', null, { nickname: u.nickname, by: 'team list version 3 (only Dimitry, Karol, Nina)' });
+  }
+  await off.commit();
+  // 2) Add the three (or make sure they are active managers with their PINs).
   const added = [];
-  for (const [name, pin, theme, role = 'employee'] of TEAM) {
-    if (rows('users').some((u) => u.nickname.toLowerCase() === name.toLowerCase())) continue;
+  for (const [name, pin, theme, role] of TEAM) {
     const tx = begin();
     try {
-      const fields = await pinFields(tx, pin);
-      tx.insert('users', { ...fields, full_name: name, nickname: name, role, theme, avatar: null, created_at: now() });
-      audit(tx, null, 'account_created', null, { nickname: name, role, theme, by: 'built-in team list' });
+      const existing = rows('users').find((u) => u.nickname.toLowerCase() === name.toLowerCase());
+      const fields = await pinFields(tx, pin, existing?.id ?? null);
+      if (existing) tx.update('users', { ...existing, ...fields, role, disabled: false });
+      else tx.insert('users', { ...fields, full_name: name, nickname: name, role, theme, avatar: null, created_at: now() });
+      audit(tx, null, 'account_created', null, { nickname: name, role, by: 'built-in team list' });
       await tx.commit();
       added.push(name);
     } catch { /* PIN already used by someone else: skip this person */ }
