@@ -47,43 +47,8 @@ function publicUser(u) {
 }
 const activeUsers = () => rows('users').filter((u) => !u.disabled);
 
-// The people who can log in. The owner chose to keep these PINs in the app.
-// Version 3 (Nov 2026): only Dimitry, Karol and Nina, all managers. Everyone else is switched off
-// (not deleted), so past shifts still show who opened them, and a manager can add people again later.
-const TEAM = [
-  ['Dimitry', '1901', 'hilton', 'manager'],
-  ['Karol', '1902', 'hilton', 'manager'],
-  ['Nina', '1903', 'hilton', 'manager'],
-];
-const TEAM_VERSION = 3;
-async function ensureTeam() {
-  if (data.users.size === 0 || Number(settings.get('teamSeeded') || 0) >= TEAM_VERSION) return;
-  const keep = new Set(TEAM.map(([name]) => name.toLowerCase()));
-  // 1) Switch off everyone who is not on the list (frees their PINs too).
-  const off = begin();
-  for (const u of activeUsers()) {
-    if (keep.has(u.nickname.toLowerCase())) continue;
-    off.update('users', { ...u, disabled: true });
-    audit(off, null, 'account_removed', null, { nickname: u.nickname, by: 'team list version 3 (only Dimitry, Karol, Nina)' });
-  }
-  await off.commit();
-  // 2) Add the three (or make sure they are active managers with their PINs).
-  const added = [];
-  for (const [name, pin, theme, role] of TEAM) {
-    const tx = begin();
-    try {
-      const existing = rows('users').find((u) => u.nickname.toLowerCase() === name.toLowerCase());
-      const fields = await pinFields(tx, pin, existing?.id ?? null);
-      if (existing) tx.update('users', { ...existing, ...fields, role, disabled: false });
-      else tx.insert('users', { ...fields, full_name: name, nickname: name, role, theme, avatar: null, created_at: now() });
-      audit(tx, null, 'account_created', null, { nickname: name, role, by: 'built-in team list' });
-      await tx.commit();
-      added.push(name);
-    } catch { /* PIN already used by someone else: skip this person */ }
-  }
-  const t = begin(); t.setting('teamSeeded', TEAM_VERSION); await t.commit();
-  return added;
-}
+// Nobody is built into the app any more: the people and their PINs are entered on each tablet
+// during the first-time setup, and only a scrambled fingerprint of each PIN is stored there.
 
 // Every PIN must belong to one person, because logging in is "type your PIN".
 async function pinSecret() {
@@ -243,23 +208,60 @@ route('GET', '/api/setup-status', () => ({ needsSetup: data.users.size === 0 }))
 
 route('POST', '/api/setup', async ({ body }) => {
   if (data.users.size > 0) throw new ApiError(409, 'This tablet is already set up.');
-  const fullName = cleanText(body.fullName, 'Full name', 2, 80);
-  const nickname = cleanNickname(body.nickname, fullName);
-  const pin = cleanPin(body.pin);
+  // Everyone who will use the app, entered one by one. (An older setup screen sent one person.)
+  const list = Array.isArray(body.people) ? body.people : [{ name: body.fullName, nickname: body.nickname, pin: body.pin, role: 'manager' }];
+  if (!list.length) throw new ApiError(400, 'Add at least one person.');
+  if (list.length > 50) throw new ApiError(400, 'Too many people (50 at most).');
+  const people = list.map((p, i) => {
+    const where = `Person ${i + 1}`;
+    const name = cleanText(p.name, `${where}: name`, 2, 80);
+    const pin = cleanPin(p.pin, `${where} (${name}): PIN`);
+    const role = i === 0 || p.role === 'manager' ? 'manager' : 'employee'; // the first person is always a manager
+    return { name, nickname: p.nickname ? cleanText(p.nickname, `${where}: login name`, 1, 30) : name.split(' ')[0], pin, role };
+  });
+  const seen = new Map();
+  for (const p of people) {
+    if (seen.has(p.pin)) throw new ApiError(409, `${p.name} and ${seen.get(p.pin)} have the same PIN. Every PIN must be different.`);
+    seen.set(p.pin, p.name);
+  }
+  const names = new Map();
+  for (const p of people) {
+    const k = p.nickname.toLowerCase();
+    if (names.has(k)) throw new ApiError(409, `Two people are called “${p.nickname}”. Add a last initial, for example “${p.nickname} ${(p.name.split(' ')[1] || 'K')[0]}.”`);
+    names.set(k, p.name);
+  }
   const deleteCode = cleanCode(body.deleteCode, 'Delete code');
   const brandName = body.brandName ? cleanText(body.brandName, 'App name', 2, 40) : DEFAULT_BRAND.name;
   const tx = begin();
-  const user = tx.insert('users', {
-    ...(await pinFields(tx, pin)), full_name: fullName, nickname, role: 'manager', theme: 'hilton', avatar: null, created_at: now(),
-  });
+  let first = null;
+  for (const p of people) {
+    const user = tx.insert('users', {
+      ...(await pinFields(tx, p.pin)), full_name: p.name, nickname: p.nickname, role: p.role, theme: 'hilton', avatar: null, created_at: now(),
+    });
+    first ||= user;
+    audit(tx, user, 'account_created', null, { nickname: p.nickname, role: p.role, by: 'first-time setup' });
+  }
   tx.setting('deleteCode', deleteCode);
   tx.setting('brandName', brandName);
   tx.setting('brandSubtitle', 'Breakfast Manager');
-  audit(tx, user, 'app_setup', null, { nickname });
+  audit(tx, first, 'app_setup', null, { people: people.length });
   await tx.commit();
-  await ensureTeam();
-  startSession(user);
-  return { user: publicUser(user) };
+  startSession(first);
+  return { user: publicUser(first) };
+});
+
+// The monthly report reminder: remember which months have been downloaded or shared.
+route('PUT', '/api/settings/report-done', async ({ body }) => {
+  const user = requireManager();
+  const month = String(body.month || '');
+  if (!isMonth(month)) throw new ApiError(400, 'Month must look like 2026-11.');
+  const done = new Set(settings.get('reportsDone') || []);
+  done.add(month);
+  const tx = begin();
+  tx.setting('reportsDone', [...done].sort().slice(-36));
+  audit(tx, user, 'monthly_report_saved', null, { month, how: body.how === 'shared' ? 'shared' : 'downloaded' });
+  await tx.commit();
+  return { ok: true };
 });
 
 // ----- branding & app settings -----
@@ -282,6 +284,7 @@ route('GET', '/api/settings', () => {
     accessCode: settings.get('accessCode') || '',
     deleteCode: settings.get('deleteCode') || '',
     lastBackupAt: settings.get('lastBackupAt') || null,
+    reportsDone: settings.get('reportsDone') || [],
     lockMinutes: lockMinutes(),
     timeZone: timeZone(),
   };
@@ -364,7 +367,7 @@ route('POST', '/api/restore', async ({ body }) => {
 // ----- accounts -----
 
 // Everyone who can log in on this tablet, for the "Who's working?" screen.
-route('GET', '/api/profiles', async () => { await ensureTeam(); return {
+route('GET', '/api/profiles', async () => { return {
   profiles: activeUsers().sort((a, b) => a.nickname.localeCompare(b.nickname))
     .map((u) => ({ id: u.id, nickname: u.nickname, fullName: u.full_name, avatarUrl: u.avatar || null, role: u.role, hasPin: !!u.pin_hash, theme: themeOf(u) })),
 }; });
