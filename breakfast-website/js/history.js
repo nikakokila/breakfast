@@ -70,7 +70,7 @@ export async function renderHistory() {
               <div><div class="times">${fmtTime(s.startedAt)} – ${fmtTime(s.finishedAt)}</div><div class="muted small">Started by ${s.startedByName}</div></div>
               <div class="mini-stats">
                 <span class="mini d">${s.stats.diamond} Diamond</span><span class="mini g">${s.stats.gold} Gold</span>
-                <span class="mini m">${s.stats.member} Member</span><span class="mini u">${s.stats.unknown} Unknown</span>
+                <span class="mini m">${s.stats.member} Guest</span><span class="mini u">${s.stats.unknown} Unknown</span>
                 <span class="mini">${s.stats.notArrived} did not arrive</span>
               </div>
               <div class="arrival-ratio"><b>${s.stats.checkedIn}/${s.stats.expected}</b><div class="muted small">expected arrived</div></div>
@@ -98,7 +98,7 @@ function describe(a) {
     case 'guest_added': return `Added ${who(d.name, d.room)} to the list during the shift (${d.rank})`;
     case 'shift_started': return `Started the shift with ${d.expectedGuests} expected guests`;
     case 'guest_checked_in': return `Checked in ${who(d.name, d.room)}`;
-    case 'unknown_arrival_registered': return `Registered unknown arrival: ${who(d.name, d.room)}`;
+    case 'unknown_arrival_registered': return `Registered unknown arrival: ${who(d.name, d.room)}${d.reason ? ` — ${d.reason}` : ''}`;
     case 'checkin_undone': return `Undid check-in of ${who(d.name, d.room)} (was ${fmtTime(d.originalArrival)} by ${d.originalCheckedInBy})`;
     case 'shift_finished': return `Finished the shift — ${d.totalArrivals} arrivals, ${d.notArrived} did not arrive`;
     case 'correction': return `Correction: ${who(d.name, d.room)} ${d.change}${d.arrivedAt ? ` at ${fmtTime(d.arrivedAt)}` : ''}. Reason: “${d.reason}”`;
@@ -158,7 +158,7 @@ export async function renderShiftDetail(id) {
         <div class="stat s-remaining"><div class="label">Not arrived</div><div class="value">${s.notArrived}</div><div class="sub">did not arrive</div></div>
         <div class="stat s-diamond"><div class="label">Diamond</div><div class="value">${s.diamond}</div><div class="sub">arrivals</div></div>
         <div class="stat s-gold"><div class="label">Gold</div><div class="value">${s.gold}</div><div class="sub">arrivals</div></div>
-        <div class="stat s-member"><div class="label">Member</div><div class="value">${s.member}</div><div class="sub">arrivals</div></div>
+        <div class="stat s-member"><div class="label">Guest</div><div class="value">${s.member}</div><div class="sub">arrivals</div></div>
         <div class="stat s-unknown"><div class="label">Unknown</div><div class="value">${s.unknown}</div><div class="sub">arrivals</div></div>
       </div>
 
@@ -189,10 +189,11 @@ export async function renderShiftDetail(id) {
         <div class="card-head"><h2>Unknown arrivals <span class="muted">(${data.unknownArrivals.length})</span></h2></div>
         ${data.unknownArrivals.length ? html`
           <div class="table-wrap"><table class="stack">
-            <thead><tr><th>Room</th><th>Floor</th><th>Name</th><th>Status</th><th>Arrival time</th><th>Registered by</th>${isManager ? html`<th></th>` : ''}</tr></thead>
+            <thead><tr><th>Room</th><th>Floor</th><th>Name</th><th>Status</th><th>Reason</th><th>Arrival time</th><th>Registered by</th>${isManager ? html`<th></th>` : ''}</tr></thead>
             <tbody>${data.unknownArrivals.map((u) => html`<tr>
               <td class="room-cell">${u.room || '—'}${u.floor ? html`<span class="floor-sm">Floor ${u.floor}</span>` : ''}</td><td class="floor-tag td-hide-sm">${u.floor || '—'}</td>
               <td class="td-name">${u.name || html`<span class="muted">No name</span>`}</td><td data-label="Status">${rankBadge('UNKNOWN')}</td>
+              <td data-label="Reason">${u.reason || html`<span class="muted">—</span>`}</td>
               <td class="num" data-label="Arrival">${fmtTime(u.arrivedAt)}</td><td data-label="Registered by">${u.checkedInName}</td>
               ${isManager ? html`<td class="actions"><button class="btn btn-ghost btn-sm" style="color:var(--danger)" data-remove-unknown="${u.id}">Remove</button></td>` : ''}
             </tr>`)}</tbody>

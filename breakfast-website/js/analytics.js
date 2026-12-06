@@ -2,7 +2,7 @@
 import { api, html, raw, icons, fmtDateShort, rankBadge, downloadExport } from './lib.js';
 import { state, view, go } from './app.js';
 
-const RANK_LABEL = { DIAMOND: 'Diamond', GOLD: 'Gold', MEMBER: 'Member', UNKNOWN: 'Unknown' };
+const RANK_LABEL = { DIAMOND: 'Diamond', GOLD: 'Gold', MEMBER: 'Guest', UNKNOWN: 'Unknown' };
 const WEEKDAY_SHORT = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
 const monthName = (ym) => {
@@ -134,7 +134,7 @@ export async function renderAnalytics(match) {
       <div class="card-head"><h2>Guests served per day</h2>
         <div class="legend">
           <span><i class="sw DIAMOND"></i>Diamond</span><span><i class="sw GOLD"></i>Gold</span>
-          <span><i class="sw MEMBER"></i>Member</span><span><i class="sw UNKNOWN"></i>Unknown</span>
+          <span><i class="sw MEMBER"></i>Guest</span><span><i class="sw UNKNOWN"></i>Unknown</span>
           <span><i class="sw expected"></i>Expected</span>
         </div>
       </div>
@@ -145,7 +145,7 @@ export async function renderAnalytics(match) {
             const day = Number(d.date.slice(8));
             const showLabel = day === 1 || day % 5 === 0;
             if (!d.service) return html`<div class="day off" title="${fmtDateShort(d.date)}: no completed shift"><div class="bar"></div><span class="x ${showLabel ? '' : 'hide'}">${day}</span></div>`;
-            const tip = `${fmtDateShort(d.date)}: ${d.totalServed} served (${d.diamond} Diamond, ${d.gold} Gold, ${d.member} Member, ${d.unknown} Unknown) · ${d.expected} expected · ${pct(d.rate)} attendance`;
+            const tip = `${fmtDateShort(d.date)}: ${d.totalServed} served (${d.diamond} Diamond, ${d.gold} Gold, ${d.member} Guest, ${d.unknown} Unknown) · ${d.expected} expected · ${pct(d.rate)} attendance`;
             return html`<div class="day ${d.weekday >= 5 ? 'weekend' : ''}" title="${tip}" aria-label="${tip}">
               <div class="bar">
                 <i class="exp" style="bottom:${(d.expected / scaleTop) * 100}%"></i>
@@ -226,7 +226,7 @@ export async function renderAnalytics(match) {
     <section class="card an-card">
       <div class="card-head"><h2>Day by day</h2><span class="muted small">${days.length} breakfast days</span></div>
       <div class="table-wrap"><table class="stack an-table">
-        <thead><tr><th>Date</th><th class="r">Expected</th><th class="r">Checked in</th><th class="r">Diamond</th><th class="r">Gold</th><th class="r">Member</th><th class="r">Unknown</th><th class="r">Served</th><th class="r">Did not arrive</th><th class="r">Attendance</th></tr></thead>
+        <thead><tr><th>Date</th><th class="r">Expected</th><th class="r">Checked in</th><th class="r">Diamond</th><th class="r">Gold</th><th class="r">Guest</th><th class="r">Unknown</th><th class="r">Served</th><th class="r">Did not arrive</th><th class="r">Attendance</th></tr></thead>
         <tbody>
           ${days.map((d) => html`<tr>
             <td class="td-name"><b>${fmtDateShort(d.date)}</b><span class="day-sub">${d.checkedIn} of ${d.expected} expected came · ${d.unknown} unknown</span></td>

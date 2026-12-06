@@ -72,7 +72,13 @@ export function fmtDay(iso) {
 }
 
 // ---------- Small UI pieces ----------
-export const rankBadge = (rank) => html`<span class="badge ${rank}">${rank}</span>`;
+// What each rank is called on screen. The saved data keeps MEMBER, so old shifts and backups still work.
+export const RANK_NAME = { DIAMOND: 'DIAMOND', GOLD: 'GOLD', MEMBER: 'GUEST', UNKNOWN: 'UNKNOWN' };
+export const rankName = (rank) => RANK_NAME[rank] || rank;
+export const rankBadge = (rank) => html`<span class="badge ${rank}">${rankName(rank)}</span>`;
+
+// Phones and tablets (touch screens). Used to keep the on-screen keyboard from popping up by itself.
+export const isTouch = () => !!window.matchMedia?.('(pointer: coarse)').matches;
 
 export function initials(name) {
   return String(name || '?').trim().split(/\s+/).slice(0, 2).map((p) => p[0]?.toUpperCase() || '').join('');
@@ -139,7 +145,8 @@ export function openModal(content, onMount) {
     document.removeEventListener('keydown', onKey);
     if (!backdrop.isConnected) return;
     backdrop.remove();
-    previousFocus?.focus?.();
+    // On a touch screen, focusing a text box opens the keyboard, so only give focus back to buttons there.
+    if (!(isTouch() && /INPUT|TEXTAREA/.test(previousFocus?.tagName || ''))) previousFocus?.focus?.();
     if (armed && !closedByBack && history.state?.bmModal) {
       pendingBack = waitForPop();
       history.back();

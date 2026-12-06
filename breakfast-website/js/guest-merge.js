@@ -94,7 +94,7 @@ export function mergeLists({ breakfast = null, tier = null, comp = null, existin
     if (room.ok && seen.has(key(row.fullName, room.room))) problems.push('Already on the list');
     if (!rank) {
       if (!problems.length) rankOnly++;
-      problems.push(row.rankRaw ? `Membership “${row.rankRaw}” isn’t Diamond, Gold, Silver or Member` : 'No membership');
+      problems.push(row.rankRaw ? `Membership “${row.rankRaw}” isn’t Diamond, Gold, Silver or Member/Guest` : 'No membership');
     }
     if (problems.length) {
       issues.push({ list: 'Breakfast list', line: row.line, name: row.fullName, room: row.room, problem: problems.join(' · ') });

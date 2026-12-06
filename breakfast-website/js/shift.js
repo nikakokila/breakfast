@@ -1,5 +1,5 @@
 // START NEW SHIFT (guest preparation) and the ACTIVE BREAKFAST SHIFT screen.
-import { api, html, raw, esc, icons, toast, openModal, confirmDialog, fmtTime, rankBadge, setBusy, normalize } from './lib.js';
+import { api, html, raw, esc, icons, toast, openModal, confirmDialog, fmtTime, rankBadge, rankName, setBusy, normalize, isTouch } from './lib.js';
 import { parseRoom } from './rooms.js';
 import { readImportFile, recognise, readPlainList, templateTxt, todayIso, addDays, fmtDay } from './guest-import.js';
 import { mergeLists, peopleByRoom, totalPeople, paxForRoom } from './guest-merge.js';
@@ -12,6 +12,25 @@ const CHECK_SVG = raw('<svg width="26" height="26" viewBox="0 0 24 24" fill="non
 const PEOPLE_SVG = raw('<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3.2 19.5c.6-3.3 3-5.2 5.8-5.2s5.2 1.9 5.8 5.2"/><circle cx="17.2" cy="9" r="2.6"/><path d="M16 14.3c2.4.2 4.2 1.9 4.8 5"/></svg>');
 
 const RANKS = ['DIAMOND', 'GOLD', 'MEMBER'];
+
+// The animated jewel in the top-right corner of Diamond and Gold guest cards, so they are noticed at once.
+const TIER_CORNER = {
+  DIAMOND: raw(`<span class="tier-corner" aria-hidden="true"><i class="tc-glow"></i>
+    <svg viewBox="0 0 40 40" class="tc-gem"><path d="M8 15 L14 7 H26 L32 15 L20 34 Z" fill="url(#tc-dia)" stroke="#f4f7fb" stroke-width="1.4" stroke-linejoin="round"/>
+      <path d="M8 15 H32 M14 7 L17 15 L20 34 L23 15 L26 7 M17 15 L20 7 L23 15" fill="none" stroke="#f4f7fb" stroke-width="1" stroke-linejoin="round" opacity=".75"/>
+      <defs><linearGradient id="tc-dia" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".45" stop-color="#b9c7d8"/><stop offset="1" stop-color="#7d8ea6"/></linearGradient></defs></svg>
+    <i class="tc-spark s1"></i><i class="tc-spark s2"></i><i class="tc-spark s3"></i><b>Diamond</b></span>`),
+  GOLD: raw(`<span class="tier-corner" aria-hidden="true"><i class="tc-glow"></i>
+    <svg viewBox="0 0 40 40" class="tc-gem"><path d="M20 4 L24.6 14.6 L36 15.6 L27.3 23.1 L30 34.4 L20 28.3 L10 34.4 L12.7 23.1 L4 15.6 L15.4 14.6 Z" fill="url(#tc-gold)" stroke="#fff6dc" stroke-width="1.3" stroke-linejoin="round"/>
+      <defs><linearGradient id="tc-gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff1c4"/><stop offset=".5" stop-color="#e8b84a"/><stop offset="1" stop-color="#a8741c"/></linearGradient></defs></svg>
+    <i class="tc-spark s1"></i><i class="tc-spark s2"></i><b>Gold</b></span>`),
+};
+
+// Why an unknown guest is having breakfast.
+const UNKNOWN_REASONS = [
+  { value: 'Complimentary', icon: '🎁', text: 'Complimentary', sub: 'Free breakfast from the hotel' },
+  { value: 'Bought breakfast', icon: '💳', text: 'Bought breakfast', sub: 'Paid at reception or in the restaurant' },
+];
 const PEOPLE_CHOICES = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
 const newId = () => (crypto.randomUUID ? crypto.randomUUID() : String(Date.now() + Math.random()));
 const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
@@ -114,9 +133,9 @@ export async function renderPrepare() {
             <label for="g-rank">Membership rank</label>
             <select class="select" id="g-rank">
               <option value="">Select membership…</option>
-              ${RANKS.map((r) => html`<option value="${r}">${r}</option>`)}
+              ${RANKS.map((r) => html`<option value="${r}">${rankName(r)}</option>`)}
             </select>
-            <span class="hint">Silver guests count as Member.</span>
+            <span class="hint">Silver and Blue members count as Guest.</span>
           </div>
           <div class="form-actions">
             <button class="btn btn-primary btn-block" type="submit" id="add-btn">${icons.plus} Add guest</button>
@@ -243,7 +262,7 @@ export async function renderPrepare() {
     if (!first) problems.push('Enter the guest’s first name.');
     if (!last) problems.push('Enter the guest’s last name.');
     if (!room.ok) problems.push(room.error);
-    if (!RANKS.includes(rank)) problems.push('Choose a membership rank: Diamond, Gold or Member.');
+    if (!RANKS.includes(rank)) problems.push('Choose a membership: Diamond, Gold or Guest.');
     const dup = guests.find((g) => g.id !== editingId && normalize(g.fullName) === normalize(fullName) && g.room === room.room);
     if (dup) problems.push(`${fullName} in room ${room.room} is already on the list.`);
     if (problems.length) {
@@ -711,7 +730,7 @@ export async function renderActiveShift() {
       <div class="stat s-remaining"><div class="label">Remaining</div><div class="value">${s.remaining}</div><div class="sub">not arrived yet</div></div>
       <div class="stat s-diamond"><div class="label">Diamond</div><div class="value">${s.diamond}</div><div class="sub">arrivals</div></div>
       <div class="stat s-gold"><div class="label">Gold</div><div class="value">${s.gold}</div><div class="sub">arrivals</div></div>
-      <div class="stat s-member"><div class="label">Member</div><div class="value">${s.member}</div><div class="sub">arrivals</div></div>
+      <div class="stat s-member"><div class="label">Guest</div><div class="value">${s.member}</div><div class="sub">arrivals</div></div>
       <div class="stat s-unknown"><div class="label">Unknown</div><div class="value">${s.unknown}</div><div class="sub">arrivals</div></div>
     `);
   }
@@ -742,9 +761,10 @@ export async function renderActiveShift() {
 
   function guestCard(g) {
     return html`
-      <div class="guest ${g.arrival ? 'arrived' : ''} ${flashId === g.id ? 'flash' : ''}" data-guest="${g.id}">
+      <div class="guest tier-${g.rank} ${g.arrival ? 'arrived' : ''} ${flashId === g.id ? 'flash' : ''}" data-guest="${g.id}">
         <div class="room-block"><b>${g.room}</b><span>Floor ${g.floor}</span></div>
         <div class="guest-main">
+          ${!g.arrival ? TIER_CORNER[g.rank] || '' : ''}
           <div class="guest-name">${g.fullName}</div>
           <div class="guest-meta">
             ${rankBadge(g.rank)}
@@ -775,7 +795,7 @@ export async function renderActiveShift() {
           <div class="field"><input class="input" name="name" maxlength="100" placeholder="Guest name (optional)" value="${isDigits ? '' : q}"></div>
           <button class="btn btn-primary" type="submit">Register unknown arrival</button>
         </form>
-        <p class="muted small" style="margin-top:10px">Unknown guests are counted separately and never get a Diamond, Gold or Member rank.
+        <p class="muted small" style="margin-top:10px">Unknown guests are counted separately and never get a Diamond, Gold or Guest rank.
           If this guest should have been on today’s list, <button type="button" class="link-btn small" id="add-from-unknown">add them to the guest list</button> instead.</p>
       </div>`;
   }
@@ -799,9 +819,10 @@ export async function renderActiveShift() {
       box.insertAdjacentHTML('beforeend', String(html`
         <div class="card" style="margin-top:8px">
           <div class="card-head"><h2>Unknown arrivals <span class="muted">(${data.unknownArrivals.length})</span></h2></div>
-          <div class="table-wrap"><table class="stack"><thead><tr><th>Room</th><th>Name</th><th>Arrived</th><th>Registered by</th><th></th></tr></thead><tbody>
+          <div class="table-wrap"><table class="stack"><thead><tr><th>Room</th><th>Name</th><th>Reason</th><th>Arrived</th><th>Registered by</th><th></th></tr></thead><tbody>
           ${data.unknownArrivals.map((u) => html`<tr>
             <td class="room-cell">${u.room || '—'}</td><td class="td-name">${u.name || html`<span class="muted">No name</span>`}</td>
+            <td data-label="Reason">${u.reason || html`<span class="muted">—</span>`}</td>
             <td class="num" data-label="Arrived">${fmtTime(u.arrivedAt)}</td><td data-label="Registered by">${u.checkedInName}</td>
             <td class="actions"><button class="link-btn small" data-undo="${u.id}" data-name="${u.name || 'Unknown guest'}" data-room="${u.room || ''}">Undo</button></td>
           </tr>`)}
@@ -855,9 +876,108 @@ export async function renderActiveShift() {
       (m, close) => { m.querySelector('[data-close]').onclick = close; });
   }
 
+  // On a phone or tablet the keyboard stays closed after a check-in, so it can't pop up during the animation.
+  // The receptionist taps the search box when the next guest comes. On a computer the cursor goes back as before.
+  const backToSearch = () => { if (isTouch()) searchIn.blur(); else searchIn.focus(); };
+
+  // Several entries on the list share this room (for example a couple booked as two guests):
+  // ask once whether to check in the others too.
+  function askWholeRoom(g, mates) {
+    return new Promise((resolve) => {
+      const people = [g, ...mates];
+      const picked = new Set(people.map((x) => x.id));
+      let answered = false;
+      const finish = (ids, close) => { answered = true; close(); resolve(ids); };
+      const closeModal = openModal(String(html`
+        <div class="modal-head room-pick-head">
+          <span class="room-tag">Room ${g.room} · ${people.length} guests on the list</span>
+          <h2 style="margin-top:10px">Check in the whole room?</h2>
+          <p>Tap a name to leave someone out.</p>
+        </div>
+        <div class="modal-body room-pick">
+          ${people.map((x) => html`
+            <button type="button" class="room-pick-row on tier-${x.rank}" data-pick="${x.id}" aria-pressed="true">
+              <span class="rp-check">${CHECK_SVG}</span>
+              <span class="rp-name">${x.fullName}</span>
+              ${rankBadge(x.rank)}
+            </button>`)}
+        </div>
+        <div class="modal-foot room-pick-foot">
+          <button type="button" class="btn btn-outline" data-only>Only ${g.fullName.split(' ')[0]}</button>
+          <button type="button" class="btn btn-gold" data-all>Check in ${people.length} guests</button>
+        </div>`), (m, close) => {
+        const allBtn = m.querySelector('[data-all]');
+        const label = () => {
+          allBtn.disabled = picked.size === 0;
+          allBtn.textContent = picked.size === 0 ? 'Choose a guest' : picked.size === 1 ? 'Check in 1 guest' : `Check in ${picked.size} guests`;
+        };
+        m.querySelector('.room-pick').addEventListener('click', (e) => {
+          const row = e.target.closest('[data-pick]');
+          if (!row) return;
+          const id = Number(row.dataset.pick);
+          if (picked.has(id)) picked.delete(id); else picked.add(id);
+          row.classList.toggle('on', picked.has(id));
+          row.setAttribute('aria-pressed', String(picked.has(id)));
+          buzz(15);
+          label();
+        });
+        m.querySelector('[data-only]').onclick = () => finish([g.id], close);
+        allBtn.onclick = () => finish(people.filter((x) => picked.has(x.id)).map((x) => x.id), close);
+      });
+      // Closed with the back button, Escape or a tap outside: nothing is checked in.
+      const observer = new MutationObserver(() => {
+        if (!document.querySelector('.modal-backdrop')) { observer.disconnect(); if (!answered) resolve([]); }
+      });
+      observer.observe(document.getElementById('modal-root'), { childList: true });
+      void closeModal;
+    });
+  }
+
+  async function checkInMany(ids, button) {
+    const done = [];
+    setBusy(button, true, 'Checking in…');
+    try {
+      for (const id of ids) {
+        try {
+          data = await api('POST', `/api/shifts/${shiftId}/checkin`, { guestId: id });
+          done.push(id);
+        } catch (err) {
+          if (err.data?.code !== 'ALREADY_ARRIVED') throw err; // someone else checked them in meanwhile: skip
+        }
+      }
+    } catch (err) {
+      toast(err.message, 'error');
+      await reload();
+      setBusy(button, false);
+      return;
+    }
+    if (!done.length) { await reload(); return; }
+    const arrived = done.map((id) => data.guests.find((x) => x.id === id));
+    const best = ['DIAMOND', 'GOLD', 'MEMBER'].find((r) => arrived.some((x) => x.rank === r)) || arrived[0].rank;
+    buzz(35);
+    celebrate({ name: arrived.length === 1 ? arrived[0].fullName : `${arrived[0].fullName} + ${arrived.length - 1}`, room: arrived[0].room, rank: best });
+    toast(arrived.length === 1
+      ? `${arrived[0].fullName} (${arrived[0].room}) checked in at ${fmtTime(arrived[0].arrival.arrivedAt)}.`
+      : `Room ${arrived[0].room}: ${arrived.length} guests checked in.`, 'success');
+    flashId = done[0];
+    query = '';
+    searchIn.value = '';
+    drawAll();
+    flashId = null;
+    backToSearch();
+  }
+
   async function checkIn(guestId, button) {
     const g = data.guests.find((x) => x.id === guestId);
     if (g?.arrival) return showAlreadyArrived(g.fullName, g.room, g.arrival.arrivedAt, g.arrival.checkedInName);
+    // Close the keyboard straight away on a phone or tablet, before anything moves on the screen.
+    if (isTouch()) searchIn.blur();
+    const mates = g ? data.guests.filter((x) => x.room === g.room && x.id !== g.id && !x.arrival) : [];
+    if (mates.length) {
+      const ids = await askWholeRoom(g, mates);
+      if (ids.length) await checkInMany(ids, button);
+      return;
+    }
     setBusy(button, true, 'Checking in…');
     try {
       data = await api('POST', `/api/shifts/${shiftId}/checkin`, { guestId });
@@ -870,7 +990,7 @@ export async function renderActiveShift() {
       searchIn.value = '';
       drawAll();
       flashId = null;
-      searchIn.focus();
+      backToSearch();
     } catch (err) {
       if (err.data?.code === 'ALREADY_ARRIVED') {
         showAlreadyArrived(g.fullName, g.room, err.data.arrivedAt, err.data.checkedInName);
@@ -882,16 +1002,76 @@ export async function renderActiveShift() {
     }
   }
 
+  // Pop-up: why is this unknown guest having breakfast? Complimentary / Bought breakfast register at once;
+  // "Other reason" opens a box to type it. Resolves with the reason, or null if closed.
+  function askUnknownReason(room, name) {
+    return new Promise((resolve) => {
+      let answered = false;
+      const who = [room ? `Room ${room}` : '', name || ''].filter(Boolean).join(' · ');
+      openModal(String(html`
+        <div class="modal-head">
+          <span class="room-tag unknown-tag">${who || 'Unknown guest'} · not on the list</span>
+          <h2 style="margin-top:10px">Why is this guest having breakfast?</h2>
+        </div>
+        <div class="modal-body reason-pick">
+          ${UNKNOWN_REASONS.map((r) => html`
+            <button type="button" class="reason-btn" data-reason="${r.value}">
+              <span class="rb-icon">${r.icon}</span><span class="rb-text"><b>${r.text}</b><small>${r.sub}</small></span>
+            </button>`)}
+          <button type="button" class="reason-btn" data-other>
+            <span class="rb-icon">✏️</span><span class="rb-text"><b>Other reason</b><small>Type the reason</small></span>
+          </button>
+          <form class="reason-other hidden" id="reason-other">
+            <input class="input" name="reason" maxlength="120" placeholder="Enter a reason" autocomplete="off">
+            <button class="btn btn-primary" type="submit">Register</button>
+          </form>
+        </div>
+        <div class="modal-foot"><button type="button" class="btn btn-outline" data-close>Cancel</button></div>`), (m, close) => {
+        const done = (reason) => { answered = true; close(); resolve(reason); };
+        m.querySelector('[data-close]').onclick = close;
+        m.querySelectorAll('[data-reason]').forEach((b) => { b.onclick = () => done(b.dataset.reason); });
+        const form = m.querySelector('#reason-other');
+        m.querySelector('[data-other]').onclick = (e) => {
+          e.currentTarget.classList.add('on');
+          form.classList.remove('hidden');
+          form.reason.focus(); // they chose to type, so the keyboard is wanted here
+        };
+        form.addEventListener('submit', (e) => {
+          e.preventDefault();
+          const reason = form.reason.value.trim();
+          if (!reason) { form.reason.focus(); return; }
+          done(reason);
+        });
+      });
+      const observer = new MutationObserver(() => {
+        if (!document.querySelector('.modal-backdrop')) { observer.disconnect(); if (!answered) resolve(null); }
+      });
+      observer.observe(document.getElementById('modal-root'), { childList: true });
+    });
+  }
+
+  // Checks room and name before asking the reason, so a mistake is shown where it was typed.
+  function unknownProblem(room, name) {
+    if (!room && !name) return 'Enter a room number or a name for the unknown guest.';
+    if (room) { const r = parseRoom(room); if (!r.ok) return r.error; }
+    return null;
+  }
+
   async function registerUnknown(room, name) {
+    const problem = unknownProblem(room, name);
+    if (problem) { toast(problem, 'error'); return false; }
+    if (isTouch()) document.activeElement?.blur?.();
+    const reason = await askUnknownReason(room, name);
+    if (!reason) return false;
     try {
-      data = await api('POST', `/api/shifts/${shiftId}/unknown`, { room, name });
+      data = await api('POST', `/api/shifts/${shiftId}/unknown`, { room, name, reason });
       buzz(35);
       celebrate({ name: name || 'Unknown guest', room, rank: 'UNKNOWN' });
-      toast(`Unknown arrival registered${room ? ` for room ${room}` : ''}.`, 'success');
+      toast(`Unknown arrival registered${room ? ` for room ${room}` : ''} · ${reason}.`, 'success');
       query = '';
       searchIn.value = '';
       drawAll();
-      searchIn.focus();
+      backToSearch();
       return true;
     } catch (err) {
       toast(err.message, 'error');
@@ -918,8 +1098,8 @@ export async function renderActiveShift() {
               <span class="hint">in room</span></div>
           </div>
           <div class="field"><label for="ag-rank">Membership</label>
-            <select class="select" id="ag-rank" name="rank"><option value="">Select membership…</option>${RANKS.map((r) => html`<option value="${r}">${r}</option>`)}</select>
-            <span class="hint">Silver guests count as Member.</span></div>
+            <select class="select" id="ag-rank" name="rank"><option value="">Select membership…</option>${RANKS.map((r) => html`<option value="${r}">${rankName(r)}</option>`)}</select>
+            <span class="hint">Silver and Blue members count as Guest.</span></div>
         </div>
         <div class="modal-foot">
           <button type="button" class="btn btn-outline" data-close>Cancel</button>
@@ -977,7 +1157,7 @@ export async function renderActiveShift() {
           query = ''; searchIn.value = '';
           drawAll();
           flashId = null;
-          searchIn.focus();
+          backToSearch();
         } catch (err) {
           errBox.innerHTML = String(html`<div class="form-error">${err.message}</div>`);
           m.querySelectorAll('button').forEach((b) => (b.disabled = false));
@@ -986,14 +1166,14 @@ export async function renderActiveShift() {
     });
   }
 
-  function openUnknownModal() {
+  function openUnknownModal(prefill = {}) {
     openModal(String(html`
       <div class="modal-head"><h2>Register unknown arrival</h2>
         <p>For a guest who is not on the expected list. They will be counted as <b>UNKNOWN</b>.</p></div>
       <form id="unknown-modal-form">
         <div class="modal-body">
-          <div class="field"><label>Room number</label><input class="input room-input" name="room" inputmode="numeric" maxlength="4" autofocus><span class="hint" id="um-hint"></span></div>
-          <div class="field"><label>Guest name <span class="muted">(optional)</span></label><input class="input" name="name" maxlength="100"></div>
+          <div class="field"><label>Room number</label><input class="input room-input" name="room" inputmode="numeric" maxlength="4" value="${prefill.room || ''}" autofocus><span class="hint" id="um-hint"></span></div>
+          <div class="field"><label>Guest name <span class="muted">(optional)</span></label><input class="input" name="name" maxlength="100" value="${prefill.name || ''}"></div>
         </div>
         <div class="modal-foot"><button type="button" class="btn btn-outline" data-close>Cancel</button><button class="btn btn-primary" type="submit">Register arrival</button></div>
       </form>`), (m, close) => {
@@ -1009,7 +1189,12 @@ export async function renderActiveShift() {
       m.querySelector('form').addEventListener('submit', async (e) => {
         e.preventDefault();
         const f = Object.fromEntries(new FormData(e.target));
-        if (await registerUnknown(f.room.trim(), f.name.trim())) close();
+        const room = f.room.trim(), name = f.name.trim();
+        const problem = unknownProblem(room, name);
+        if (problem) { toast(problem, 'error'); return; }
+        close();
+        // Cancelled or failed: open the form again with what was typed.
+        if (!(await registerUnknown(room, name))) openUnknownModal({ room, name });
       });
     });
   }
@@ -1082,8 +1267,11 @@ export async function renderActiveShift() {
       // Stop the same Enter press from also pressing the OK button of the pop-up it opens.
       e.preventDefault();
       const list = matches();
-      if (query.trim() && list.length === 1) checkIn(list[0].id, el.querySelector(`[data-checkin="${list[0].id}"]`));
-      else if (query.trim() && list.length === 0) el.querySelector('#unknown-inline button')?.focus();
+      const q = query.trim();
+      const exact = /^\d+$/.test(q) ? list.filter((g) => g.room === q) : [];
+      const target = list.length === 1 ? list[0] : exact.length ? (exact.find((g) => !g.arrival) || exact[0]) : null;
+      if (q && target) checkIn(target.id, el.querySelector(`[data-checkin="${target.id}"]`));
+      else if (q && list.length === 0) el.querySelector('#unknown-inline button')?.focus();
     }
   });
   el.querySelector('#clear-search').addEventListener('click', () => { query = ''; searchIn.value = ''; drawFilters(); drawResults(); searchIn.focus(); });
@@ -1103,7 +1291,7 @@ export async function renderActiveShift() {
     const f = Object.fromEntries(new FormData(e.target));
     await registerUnknown(f.room.trim(), f.name.trim());
   });
-  el.querySelector('#open-unknown').addEventListener('click', openUnknownModal);
+  el.querySelector('#open-unknown').addEventListener('click', () => openUnknownModal());
   el.querySelector('#open-add-guest').addEventListener('click', () => openAddGuestModal());
   el.querySelector('#results').addEventListener('click', (e) => {
     if (e.target.id !== 'add-from-unknown') return;

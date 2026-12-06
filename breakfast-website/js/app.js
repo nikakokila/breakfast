@@ -720,7 +720,7 @@ async function renderHome() {
               <div><div class="times">${fmtDateShort(sh.shiftDate)}</div><div class="muted small">${fmtTime(sh.startedAt)} – ${fmtTime(sh.finishedAt)}</div></div>
               <div class="mini-stats">
                 <span class="mini d">${sh.stats.diamond} Diamond</span><span class="mini g">${sh.stats.gold} Gold</span>
-                <span class="mini m">${sh.stats.member} Member</span><span class="mini u">${sh.stats.unknown} Unknown</span>
+                <span class="mini m">${sh.stats.member} Guest</span><span class="mini u">${sh.stats.unknown} Unknown</span>
               </div>
               <div class="arrival-ratio"><b>${sh.stats.checkedIn}/${sh.stats.expected}</b><div class="muted small">arrived</div></div>
               <span class="muted">${icons.arrow}</span>

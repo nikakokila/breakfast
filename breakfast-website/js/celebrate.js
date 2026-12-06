@@ -1,5 +1,5 @@
 // Check-in celebration, heritage facts and line illustrations for the Hilton heritage look.
-import { html, raw } from './lib.js';
+import { html, raw, rankName } from './lib.js';
 import { currentTheme, celebrateArt, celebrateWord } from './themes.js';
 import { play } from './sounds.js';
 
@@ -14,7 +14,7 @@ export function celebrate({ name, room, rank }) {
   const el = document.createElement('div');
   el.className = `celebrate c-${theme}${rank === 'DIAMOND' ? ' is-diamond' : ''}`;
   el.setAttribute('aria-hidden', 'true');
-  const tier = rank === 'UNKNOWN' ? 'Unknown guest' : rank ? rank.charAt(0) + rank.slice(1).toLowerCase() : '';
+  const tier = rank === 'UNKNOWN' ? 'Unknown guest' : rank ? rankName(rank).charAt(0) + rankName(rank).slice(1).toLowerCase() : '';
   el.innerHTML = String(html`
     <div class="cel-disc">${raw(celebrateArt(theme))}<div class="cel-sparks"></div></div>
     <div class="cel-word">${celebrateWord(theme)}</div>
