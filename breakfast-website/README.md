@@ -44,6 +44,14 @@ Design: "Resort" — a sunrise header on every screen (or your own photo: Settin
 
 ---
 
+## Changes on 6 December 2026
+
+- "Member" is now called **Guest** everywhere on screen (old shifts and backups still work).
+- **Tier colours on the check-in screen:** Diamond cards are dark obsidian with a silver jewel, Gold cards are gold with a star, Guest cards are Hilton Honors blue. Arrived guests turn white again with a coloured stripe.
+- **Rooms with several guests:** checking in one guest from a room that has 2–3 names on the list opens a pop-up to check in the others too (tap a name to leave someone out).
+- **Unknown guests need a reason:** Complimentary, Bought breakfast, or Other reason (typed). The reason shows in the shift, Previous shifts, the log and the CSV export.
+- **Android:** the keyboard no longer pops up during the check-in animation, and blur effects are switched off on tablets so the animation is smooth. Tap the search box when the next guest comes.
+
 ## Monthly report
 
 After a month ends, managers see "The October report is ready" on the home screen. **Share report** opens the device's share menu (email, WhatsApp, Drive…) with that month's analytics as an Excel-friendly CSV file; where sharing isn't available, the file is saved to Downloads.
