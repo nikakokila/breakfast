@@ -154,7 +154,7 @@ function shiftPayload(shift) {
       };
     });
   const unknownArrivals = arrivals.filter((a) => !a.guest_id).sort((a, b) => a.arrived_at.localeCompare(b.arrived_at))
-    .map((a) => ({ id: a.id, name: a.unknown_name, room: a.unknown_room, floor: a.unknown_floor, arrivedAt: a.arrived_at, checkedInName: a.checked_in_name }));
+    .map((a) => ({ id: a.id, name: a.unknown_name, room: a.unknown_room, floor: a.unknown_floor, reason: a.unknown_reason || null, arrivedAt: a.arrived_at, checkedInName: a.checked_in_name }));
   const recent = [...arrivals].sort((a, b) => b.arrived_at.localeCompare(a.arrived_at) || b.id - a.id).slice(0, 15).map((a) => {
     const g = a.guest_id ? data.guests.get(a.guest_id) : null;
     return { id: a.id, name: g?.full_name ?? a.unknown_name, room: g?.room ?? a.unknown_room, rank: g?.rank || 'UNKNOWN', arrivedAt: a.arrived_at, checkedInName: a.checked_in_name };
@@ -573,7 +573,7 @@ route('POST', '/api/shifts', async ({ body }) => {
     const room = parseRoom(g.room);
     if (!room.ok) throw new ApiError(400, `${where} (${fullName}): ${room.error}`);
     const rank = String(g.rank ?? '').toUpperCase();
-    if (!RANKS.includes(rank)) throw new ApiError(400, `${where} (${fullName}): membership must be Diamond, Gold or Member.`);
+    if (!RANKS.includes(rank)) throw new ApiError(400, `${where} (${fullName}): membership must be Diamond, Gold or Guest.`);
     return { fullName, room: room.room, floor: room.floor, rank, pax: cleanPax(g.pax) };
   });
   if (activeShift()) throw new ApiError(409, 'Another shift is already active. Finish it before starting a new one.');
@@ -612,9 +612,12 @@ route('POST', '/api/shifts/:id/unknown', async ({ body, params }) => {
   let room = null;
   if (roomText) { room = parseRoom(roomText); if (!room.ok) throw new ApiError(400, room.error); }
   if (!name && !room) throw new ApiError(400, 'Enter a room number or a name for the unknown guest.');
+  // Why an unknown guest is having breakfast: Complimentary, Bought breakfast, or a reason typed in.
+  const reason = String(body.reason ?? '').trim().replace(/\s+/g, ' ').slice(0, 120);
+  if (!reason) throw new ApiError(400, 'Choose why this guest is having breakfast.');
   const tx = begin();
-  tx.insert('arrivals', { shift_id: shift.id, guest_id: null, unknown_name: name, unknown_room: room?.room ?? null, unknown_floor: room?.floor ?? null, arrived_at: now(), checked_in_by: user.id, checked_in_name: user.nickname });
-  audit(tx, user, 'unknown_arrival_registered', shift.id, { name, room: room?.room ?? null });
+  tx.insert('arrivals', { shift_id: shift.id, guest_id: null, unknown_name: name, unknown_room: room?.room ?? null, unknown_floor: room?.floor ?? null, unknown_reason: reason, arrived_at: now(), checked_in_by: user.id, checked_in_name: user.nickname });
+  audit(tx, user, 'unknown_arrival_registered', shift.id, { name, room: room?.room ?? null, reason });
   await tx.commit();
   return shiftPayload(shift);
 });
@@ -644,7 +647,7 @@ route('POST', '/api/shifts/:id/guests', async ({ body, params }) => {
   const room = parseRoom(body.room);
   if (!room.ok) throw new ApiError(400, room.error);
   const rank = String(body.rank ?? '').toUpperCase();
-  if (!RANKS.includes(rank)) throw new ApiError(400, 'Choose a membership: Diamond, Gold or Member.');
+  if (!RANKS.includes(rank)) throw new ApiError(400, 'Choose a membership: Diamond, Gold or Guest.');
   if (shiftGuests(shift.id).some((g) => g.room === room.room && g.full_name.toLowerCase() === fullName.toLowerCase())) {
     throw new ApiError(409, `${fullName} in room ${room.room} is already on this shift’s list.`);
   }
@@ -741,14 +744,14 @@ route('GET', '/api/shifts/:id/export', ({ params }) => {
   requireUser();
   const shift = getShift(params.id);
   const p = shiftPayload(shift);
-  const out = [['Room', 'Floor', 'Guest', 'Membership', 'Status', 'Arrival time', 'Checked in by']];
-  for (const g of p.guests) out.push([g.room, g.floor, g.fullName, g.rank, g.arrival ? 'Arrived' : 'Did not arrive', hotelTime(g.arrival?.arrivedAt), g.arrival?.checkedInName ?? '']);
-  for (const u of p.unknownArrivals) out.push([u.room ?? '', u.floor ?? '', u.name ?? 'Unknown guest', 'UNKNOWN', 'Arrived', hotelTime(u.arrivedAt), u.checkedInName]);
+  const out = [['Room', 'Floor', 'Guest', 'Membership', 'Status', 'Arrival time', 'Checked in by', 'Unknown guest reason']];
+  for (const g of p.guests) out.push([g.room, g.floor, g.fullName, g.rank === 'MEMBER' ? 'GUEST' : g.rank, g.arrival ? 'Arrived' : 'Did not arrive', hotelTime(g.arrival?.arrivedAt), g.arrival?.checkedInName ?? '']);
+  for (const u of p.unknownArrivals) out.push([u.room ?? '', u.floor ?? '', u.name ?? 'Unknown guest', 'UNKNOWN', 'Arrived', hotelTime(u.arrivedAt), u.checkedInName, u.reason ?? '']);
   const s = p.stats;
   out.push([], ['Shift date', shift.shift_date], ['Started', hotelTime(shift.started_at), 'by', shift.started_by_name],
     ['Finished', hotelTime(shift.finished_at), 'by', shift.finished_by_name ?? ''],
     ['Expected', s.expected, 'Checked in', s.checkedIn, 'Did not arrive', s.notArrived],
-    ['Diamond', s.diamond, 'Gold', s.gold, 'Member', s.member, 'Unknown', s.unknown]);
+    ['Diamond', s.diamond, 'Gold', s.gold, 'Guest', s.member, 'Unknown', s.unknown]);
   return { filename: `breakfast-shift-${shift.shift_date}-${shift.id}.csv`, csv: toCsv(out) };
 });
 

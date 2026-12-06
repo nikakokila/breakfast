@@ -173,7 +173,7 @@ export const toCsv = (rows) => '﻿' + rows.map((r) => r.map(cell).join(',')).jo
 const pct = (r) => (r === null || r === undefined ? '' : `${Math.round(r * 100)}%`);
 
 export function monthCsv(report) {
-  const rows = [['Date', 'Weekday', 'Expected', 'Checked in', 'Diamond', 'Gold', 'Member', 'Unknown', 'Total served', 'Did not arrive', 'Attendance']];
+  const rows = [['Date', 'Weekday', 'Expected', 'Checked in', 'Diamond', 'Gold', 'Guest', 'Unknown', 'Total served', 'Did not arrive', 'Attendance']];
   for (const d of report.daily.filter((x) => x.service)) {
     rows.push([d.date, WEEKDAYS[d.weekday], d.expected, d.checkedIn, d.diamond, d.gold, d.member, d.unknown, d.totalServed, d.noShows, pct(d.rate)]);
   }
