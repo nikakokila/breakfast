@@ -400,3 +400,155 @@ h1 em, h2 em, .w-title em { font-weight: inherit; }
   .topbar .brand-name { font-size: 15px; letter-spacing: 1.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .topbar .brand-sub { display: none; }
 }
+
+/* ==========================================================
+   HILTON HONORS TIER CARDS (check-in screen)
+   Diamond = obsidian with a silver jewel, Gold = warm gold with a star,
+   Guest (Blue) = Hilton Honors blue. Arrived guests calm down to a
+   white card with a coloured stripe, so waiting VIPs stand out.
+   ========================================================== */
+:root {
+  --hh-blue: #0f4c97; --hh-blue-deep: #0a3a75; --hh-blue-soft: #e4eefb;
+  --obsidian: #1d2129; --obsidian-2: #2c313c; --silver: #c9d3df; --silver-light: #eef2f7;
+  --gold-rich: #d9a13a; --gold-ink: #5b3a07;
+}
+.guest { position: relative; }
+.guest-main { position: relative; }
+.guest.tier-DIAMOND:not(.arrived) .guest-main, .guest.tier-GOLD:not(.arrived) .guest-main { padding-right: 98px; }
+
+/* --- Diamond: blackish obsidian, silver text --- */
+.guest.tier-DIAMOND:not(.arrived) {
+  background: linear-gradient(125deg, #2a2f3a 0%, var(--obsidian) 45%, #14171d 100%);
+  border: 1px solid rgba(201, 211, 223, .55);
+  box-shadow: 0 14px 34px rgba(20, 23, 29, .35), inset 0 1px 0 rgba(255, 255, 255, .12);
+}
+.guest.tier-DIAMOND:not(.arrived) .room-block { border-right-color: rgba(201, 211, 223, .22); }
+.guest.tier-DIAMOND:not(.arrived) .room-block b { color: #fff; }
+.guest.tier-DIAMOND:not(.arrived) .room-block span { color: var(--silver); }
+.guest.tier-DIAMOND:not(.arrived) .guest-name { color: #fff; }
+.guest.tier-DIAMOND:not(.arrived) .status.waiting { color: var(--silver); }
+.guest.tier-DIAMOND:not(.arrived) .badge.DIAMOND { background: linear-gradient(135deg, #fff, var(--silver)); color: var(--obsidian); border-color: transparent; }
+.guest.tier-DIAMOND:not(.arrived) .pax { background: rgba(255, 255, 255, .12); color: var(--silver-light); border-color: rgba(255, 255, 255, .2); }
+.guest.tier-DIAMOND:not(.arrived) .checkin-box { background: linear-gradient(160deg, #f4f7fb, var(--silver)); color: var(--obsidian); }
+.guest.tier-DIAMOND:not(.arrived) .checkin-box:hover { background: #fff; }
+
+/* --- Gold: rich gold, dark brown text --- */
+.guest.tier-GOLD:not(.arrived) {
+  background: linear-gradient(125deg, #fff6dc 0%, #f6dc9c 45%, #e9bd5c 100%);
+  border: 1px solid #d9a13a;
+  box-shadow: 0 14px 34px rgba(170, 115, 25, .28), inset 0 1px 0 rgba(255, 255, 255, .7);
+}
+.guest.tier-GOLD:not(.arrived) .room-block { border-right-color: rgba(91, 58, 7, .18); }
+.guest.tier-GOLD:not(.arrived) .room-block b, .guest.tier-GOLD:not(.arrived) .guest-name { color: var(--gold-ink); }
+.guest.tier-GOLD:not(.arrived) .room-block span, .guest.tier-GOLD:not(.arrived) .status.waiting { color: #7a5214; }
+.guest.tier-GOLD:not(.arrived) .badge.GOLD { background: var(--gold-ink); color: #ffe7a8; border-color: transparent; }
+.guest.tier-GOLD:not(.arrived) .pax { background: rgba(255, 255, 255, .55); color: var(--gold-ink); border-color: rgba(91, 58, 7, .2); }
+.guest.tier-GOLD:not(.arrived) .checkin-box { background: linear-gradient(160deg, #8f5f12, var(--gold-ink)); color: #ffe7a8; }
+.guest.tier-GOLD:not(.arrived) .checkin-box:hover { background: var(--gold-ink); }
+
+/* --- Guest (Hilton Honors Blue): clear blue --- */
+.guest.tier-MEMBER:not(.arrived) {
+  background: linear-gradient(125deg, #f1f6fe 0%, #dbe8fb 100%);
+  border: 1px solid #b9cff0;
+}
+.guest.tier-MEMBER:not(.arrived) .room-block { border-right-color: #c7d8f2; }
+.guest.tier-MEMBER:not(.arrived) .room-block b, .guest.tier-MEMBER:not(.arrived) .guest-name { color: var(--hh-blue-deep); }
+.guest.tier-MEMBER:not(.arrived) .room-block span { color: var(--hh-blue); }
+.guest.tier-MEMBER:not(.arrived) .checkin-box { background: var(--hh-blue); }
+.guest.tier-MEMBER:not(.arrived) .checkin-box:hover { background: var(--hh-blue-deep); }
+.badge.MEMBER { background: var(--hh-blue-soft); color: var(--hh-blue); border-color: #c4d7f3; }
+.sw.MEMBER, .seg.MEMBER, .rank-bar i.MEMBER { background: #6f9bd6; }
+
+/* --- Arrived: calm white card, tier stripe on the left --- */
+.guest.arrived.tier-DIAMOND { box-shadow: inset 5px 0 0 var(--obsidian), var(--shadow); }
+.guest.arrived.tier-GOLD { box-shadow: inset 5px 0 0 var(--gold-rich), var(--shadow); }
+.guest.arrived.tier-MEMBER { box-shadow: inset 5px 0 0 var(--hh-blue), var(--shadow); }
+
+/* --- One sweep of light across Diamond and Gold cards when they appear --- */
+.guest.tier-DIAMOND:not(.arrived)::after, .guest.tier-GOLD:not(.arrived)::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none; border-radius: inherit;
+  background: linear-gradient(105deg, transparent 35%, rgba(255, 255, 255, .55) 50%, transparent 65%);
+  transform: translateX(-110%); animation: tier-sweep 1.3s var(--ease) .1s forwards;
+}
+.guest.tier-DIAMOND:not(.arrived)::after { background: linear-gradient(105deg, transparent 35%, rgba(230, 238, 250, .28) 50%, transparent 65%); }
+@keyframes tier-sweep { to { transform: translateX(110%); } }
+.guest.tier-DIAMOND:not(.arrived), .guest.tier-GOLD:not(.arrived) { animation: tier-in .5s var(--ease); }
+@keyframes tier-in { from { transform: scale(.97); } 60% { transform: scale(1.012); } to { transform: none; } }
+
+/* --- The jewel in the top-right corner --- */
+.tier-corner { position: absolute; top: 8px; right: 12px; width: 76px; display: grid; justify-items: center; gap: 1px; pointer-events: none; }
+.tier-corner b { font-size: 9.5px; font-weight: 800; letter-spacing: 2px; text-transform: uppercase; }
+.tier-DIAMOND .tier-corner b { color: var(--silver); }
+.tier-GOLD .tier-corner b { color: var(--gold-ink); }
+.tc-gem { width: 34px; height: 34px; position: relative; z-index: 1; animation: tc-float 2.6s ease-in-out infinite; filter: drop-shadow(0 3px 6px rgba(0, 0, 0, .35)); }
+.tier-GOLD .tc-gem { filter: drop-shadow(0 3px 6px rgba(140, 90, 10, .4)); animation-name: tc-turn; }
+.tc-glow { position: absolute; top: 0; width: 44px; height: 44px; margin-top: -5px; border-radius: 50%; animation: tc-pulse 2.6s ease-in-out infinite; }
+.tier-DIAMOND .tc-glow { background: radial-gradient(circle, rgba(220, 232, 250, .55), transparent 70%); }
+.tier-GOLD .tc-glow { background: radial-gradient(circle, rgba(255, 245, 200, .9), transparent 70%); }
+.tc-spark { position: absolute; width: 7px; height: 7px; z-index: 2; opacity: 0; animation: tc-twinkle 2.6s ease-in-out infinite;
+  background: radial-gradient(circle, #fff 30%, transparent 70%); clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%); transform: scale(1.6); }
+.tc-spark.s1 { top: 0; left: 16px; }
+.tc-spark.s2 { top: 18px; right: 14px; animation-delay: .9s; }
+.tc-spark.s3 { top: 26px; left: 18px; animation-delay: 1.7s; }
+@keyframes tc-float { 0%, 100% { transform: translateY(0) rotate(-4deg); } 50% { transform: translateY(-3px) rotate(4deg); } }
+@keyframes tc-turn { 0%, 100% { transform: translateY(0) rotate(0) scale(1); } 50% { transform: translateY(-2px) rotate(18deg) scale(1.08); } }
+@keyframes tc-pulse { 0%, 100% { opacity: .55; transform: scale(.9); } 50% { opacity: 1; transform: scale(1.15); } }
+@keyframes tc-twinkle { 0%, 70%, 100% { opacity: 0; transform: scale(.4) rotate(0); } 80% { opacity: 1; transform: scale(1.7) rotate(45deg); } }
+
+/* ---------- Pop-up: check in the whole room ---------- */
+.modal:has(.room-pick) { border-top: 6px solid var(--navy-700); max-width: 520px; }
+.room-pick { display: grid; gap: 10px; }
+.room-pick-row { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 64px; padding: 10px 16px; border-radius: 14px;
+  border: 2px solid var(--line); background: var(--paper); text-align: left; cursor: pointer; font: inherit; color: var(--ink);
+  transition: border-color .15s, background .15s, transform .1s; -webkit-tap-highlight-color: transparent; }
+.room-pick-row:active { transform: scale(.98); }
+.room-pick-row .rp-name { flex: 1; min-width: 0; font-family: var(--serif); font-size: 20px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rp-check { flex: none; width: 34px; height: 34px; border-radius: 50%; border: 2px solid #c9c2b2; display: grid; place-items: center; color: transparent; background: #fff; transition: background .15s, border-color .15s, color .15s; }
+.rp-check svg { width: 20px; height: 20px; }
+.room-pick-row.on { border-color: var(--navy-700); background: var(--diamond-soft); }
+.room-pick-row.on .rp-check { background: var(--navy-700); border-color: var(--navy-700); color: #fff; }
+.room-pick-row.on.tier-DIAMOND { border-color: var(--obsidian); }
+.room-pick-row.on.tier-DIAMOND .rp-check { background: var(--obsidian); border-color: var(--obsidian); }
+.room-pick-row.on.tier-GOLD { border-color: var(--gold-rich); background: #fbf0d6; }
+.room-pick-row.on.tier-GOLD .rp-check { background: var(--gold-rich); border-color: var(--gold-rich); }
+.room-pick-row.on.tier-MEMBER { border-color: var(--hh-blue); background: var(--hh-blue-soft); }
+.room-pick-row.on.tier-MEMBER .rp-check { background: var(--hh-blue); border-color: var(--hh-blue); }
+.room-pick-row:not(.on) .rp-name { color: var(--muted); text-decoration: line-through; text-decoration-thickness: 1px; }
+.room-pick-foot .btn { min-height: 52px; font-size: 16px; }
+.room-pick-foot .btn-gold { min-width: 190px; }
+
+/* ---------- Pop-up: why is the unknown guest having breakfast ---------- */
+.modal:has(.reason-pick) { border-top: 6px solid var(--unknown, #c0602a); max-width: 500px; }
+.unknown-tag { color: var(--unknown, #c0602a); background: var(--unknown-soft, #fbeadf); }
+.reason-pick { display: grid; gap: 10px; }
+.reason-btn { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 68px; padding: 12px 16px; border-radius: 14px;
+  border: 2px solid var(--line); background: var(--paper); text-align: left; cursor: pointer; font: inherit; color: var(--ink);
+  transition: border-color .15s, background .15s, transform .1s; -webkit-tap-highlight-color: transparent; }
+.reason-btn:hover, .reason-btn.on { border-color: var(--navy-700); background: var(--diamond-soft); }
+.reason-btn:active { transform: scale(.98); }
+.rb-icon { flex: none; width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; font-size: 22px; background: #fff; box-shadow: 0 2px 8px rgba(18, 38, 42, .08); }
+.rb-text { display: grid; gap: 2px; }
+.rb-text b { font-size: 17px; }
+.rb-text small { color: var(--muted); font-size: 13px; }
+.reason-other { display: flex; gap: 10px; }
+.reason-other .input { flex: 1; min-width: 0; height: 52px; font-size: 17px; }
+.reason-other .btn { min-height: 52px; }
+
+/* ---------- Phones and tablets ---------- */
+@media (max-width: 760px) {
+  .guest.tier-DIAMOND:not(.arrived) .guest-main, .guest.tier-GOLD:not(.arrived) .guest-main { padding-right: 74px; }
+  .tier-corner { right: 6px; width: 62px; }
+  .tc-gem { width: 30px; height: 30px; }
+  .room-pick-foot .btn-gold { min-width: 0; }
+}
+/* Blur effects are slow on Android tablets and made the check-in animation stutter: use solid colours there. */
+@media (pointer: coarse) {
+  .celebrate { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; background: rgba(18, 38, 42, .95); }
+  .modal-backdrop { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; background: rgba(6, 22, 43, .68); }
+  .shift-bar { backdrop-filter: none; }
+  .guest { transition: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tc-gem, .tc-glow, .tc-spark, .guest::after { animation: none !important; }
+  .tc-spark { opacity: 0; }
+}
